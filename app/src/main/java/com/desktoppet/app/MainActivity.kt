@@ -14,68 +14,80 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
-    lateinit var webView: WebView
-    lateinit var webInterface: PetWebInterface
+    private lateinit var webView: WebView
+    private lateinit var webInterface: PetWebInterface
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        webView = WebView(this).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = true
-            settings.mediaPlaybackRequiresUserGesture = false
-            webViewClient = WebViewClient()
+        try {
+            webView = WebView(this)
+            webView.settings.javaScriptEnabled = true
+            webView.settings.domStorageEnabled = true
+            webView.settings.allowFileAccess = true
+            webView.settings.mediaPlaybackRequiresUserGesture = false
+            webView.webViewClient = WebViewClient()
+
+            webInterface = PetWebInterface(this)
+            webView.addJavascriptInterface(webInterface, "AndroidBridge")
+
+            setContentView(webView)
+
+            val msg = intent.getStringExtra("reminder_message")
+            if (msg != null) {
+                webInterface.pendingReminder = msg
+            }
+
+            webView.loadUrl("file:///android_asset/web/index.html")
+
+            // Try to start background service (non-critical)
+            try {
+                startReminderService()
+            } catch (_: Exception) {}
+        } catch (e: Exception) {
+            Toast.makeText(this, "启动失败: ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+            return
         }
 
-        webInterface = PetWebInterface(this)
-        webView.addJavascriptInterface(webInterface, "AndroidBridge")
+        requestNotificationPermission()
+    }
 
-        // Forward notification intent
-        val msg = intent.getStringExtra("reminder_message")
-        if (msg != null) {
-            webInterface.pendingReminder = msg
-        }
-
-        webView.loadUrl("file:///android_asset/web/index.html")
-        setContentView(webView)
-
-        // Start reminder service
-        startReminderService()
-
-        // Request notification permission on Android 13+
+    private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
-                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                try {
+                    requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } catch (_: Exception) {}
             }
         }
     }
 
     private val requestPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (!granted) {
-                Toast.makeText(this, "需要通知权限才能在后台提醒你哦", Toast.LENGTH_LONG).show()
-            }
-        }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     private fun startReminderService() {
         val intent = Intent(this, ReminderService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
-        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+        } catch (_: Exception) {}
     }
 
     override fun onResume() {
         super.onResume()
-        // Push any pending reminder to the WebView
-        webInterface.pendingReminder?.let { msg ->
-            webView.evaluateJavascript(
-                "if(typeof onNativeReminder==='function') onNativeReminder('${msg.replace("'", "\\'")}');", null
-            )
-            webInterface.pendingReminder = null
-        }
+        try {
+            webInterface.pendingReminder?.let { msg ->
+                webView.evaluateJavascript(
+                    "if(typeof onNativeReminder==='function')onNativeReminder('${msg.replace("'","\\'")}');",
+                    null
+                )
+                webInterface.pendingReminder = null
+            }
+        } catch (_: Exception) {}
     }
 }

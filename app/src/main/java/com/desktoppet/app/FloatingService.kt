@@ -193,7 +193,7 @@ class FloatingService : Service() {
                 maxWidth = dp(220)
             })
             addView(TextView(context).apply {
-                text = "知道啦"; setTextColor(Color.WHITE); textSize = 12f
+                this.text = "知道啦"; setTextColor(Color.WHITE); textSize = 12f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setPadding(dp(14), dp(3), dp(14), dp(5))

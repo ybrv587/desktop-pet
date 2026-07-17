@@ -1,0 +1,221 @@
+/* ─── Reset & Base ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 50%, #ffecd2 100%);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  position: relative;
+}
+
+/* ─── Header ─── */
+#header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px;
+  background: rgba(255,255,255,0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+#header .title {
+  font-size: 18px; font-weight: bold; color: #5a3e2b;
+}
+#settingsBtn {
+  width: 36px; height: 36px; border: none; border-radius: 50%;
+  background: rgba(255,255,255,0.8); font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #5a3e2b; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+/* ─── Pet ─── */
+#pet {
+  position: absolute;
+  z-index: 5;
+  cursor: grab;
+  transition: transform 0.1s;
+}
+#pet:active { cursor: grabbing; }
+#pet.bouncing {
+  animation: petBounce 0.6s ease-in-out;
+}
+#pet svg, #pet img {
+  display: block;
+  width: 100px; height: 100px;
+  filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.15));
+}
+#pet img { object-fit: contain; }
+
+@keyframes petBounce {
+  0%   { transform: translateY(0); }
+  25%  { transform: translateY(-35px); }
+  50%  { transform: translateY(0); }
+  75%  { transform: translateY(-18px); }
+  100% { transform: translateY(0); }
+}
+
+/* ─── Speech Bubble ─── */
+#bubble {
+  position: absolute; z-index: 20;
+  background: white;
+  border: 2px solid #ccc;
+  border-radius: 18px;
+  padding: 14px 16px 10px;
+  min-width: 140px; max-width: 240px;
+  box-shadow: 2px 4px 12px rgba(0,0,0,0.15);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+#bubble.visible {
+  opacity: 1; transform: translateY(0);
+  pointer-events: auto;
+}
+#bubbleText {
+  font-size: 14px; font-weight: bold; color: #333;
+  margin-bottom: 8px; line-height: 1.5;
+}
+#bubbleDismiss {
+  display: block; margin: 0 0 0 auto;
+  padding: 4px 14px; border: none; border-radius: 10px;
+  background: #5699e0; color: white; font-size: 12px;
+  font-weight: bold; cursor: pointer;
+}
+#bubbleTail {
+  position: absolute; bottom: -10px; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 10px solid white;
+}
+
+/* ─── Overlay ─── */
+#overlay {
+  position: fixed; inset: 0; z-index: 30;
+  background: rgba(0,0,0,0.35);
+  transition: opacity 0.3s;
+}
+#overlay.hidden { opacity: 0; pointer-events: none; }
+
+/* ─── Settings Panel (bottom sheet) ─── */
+#settingsPanel {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+  max-height: 80vh;
+  background: white;
+  border-radius: 20px 20px 0 0;
+  padding: 16px 20px 24px;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-y: auto;
+}
+#settingsPanel.visible { transform: translateY(0); }
+#settingsPanel.hidden { transform: translateY(100%); }
+
+.panel-handle {
+  width: 40px; height: 4px; border-radius: 2px;
+  background: #ddd; margin: 0 auto 14px;
+}
+#settingsPanel h2 {
+  font-size: 18px; color: #333; margin-bottom: 14px;
+}
+
+.field-label {
+  display: block; font-size: 13px; font-weight: bold;
+  color: #555; margin: 12px 0 6px;
+}
+.field-label .hint { font-weight: normal; color: #999; font-size: 11px; }
+
+#greetingInput, #taskMsgInput {
+  width: 100%; padding: 10px 12px; border: 1px solid #ddd;
+  border-radius: 10px; font-size: 14px; outline: none;
+}
+#greetingInput:focus, #taskMsgInput:focus { border-color: #5699e0; }
+
+/* ─── Task List ─── */
+#taskList {
+  list-style: none; margin: 6px 0 10px;
+  max-height: 220px; overflow-y: auto;
+}
+#taskList li {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px; background: #f8f8f8;
+  border-radius: 10px; margin-bottom: 6px;
+}
+#taskList li .task-info { flex: 1; min-width: 0; }
+#taskList li .task-msg  {
+  font-size: 13px; font-weight: 600; color: #333;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#taskList li .task-time { font-size: 11px; color: #999; }
+#taskList li .task-actions { display: flex; gap: 6px; flex-shrink: 0; margin-left: 8px; }
+#taskList li .task-actions button {
+  width: 28px; height: 28px; border: none; border-radius: 6px;
+  font-size: 13px; cursor: pointer; background: #eee; color: #666;
+}
+#taskList li .task-actions button.del-btn { color: #e55; }
+
+.task-btns { margin-bottom: 12px; }
+.task-btns button { width: 100%; }
+
+/* ─── Buttons ─── */
+.btn-primary {
+  padding: 10px 20px; border: none; border-radius: 12px;
+  background: #5699e0; color: white; font-size: 14px;
+  font-weight: bold; cursor: pointer;
+}
+.btn-primary:active { background: #4080c8; }
+.btn-outline {
+  padding: 10px 20px; border: 1.5px solid #ccc; border-radius: 12px;
+  background: white; color: #555; font-size: 14px; cursor: pointer;
+}
+.btn-outline:active { background: #f0f0f0; }
+
+.panel-actions {
+  display: flex; gap: 10px; margin-top: 16px;
+}
+.panel-actions button { flex: 1; }
+
+/* ─── Time Inputs ─── */
+.time-row {
+  display: flex; align-items: center; gap: 4px;
+  margin: 4px 0 10px;
+}
+.time-input {
+  width: 52px; padding: 8px; text-align: center;
+  border: 1px solid #ddd; border-radius: 8px; font-size: 14px;
+}
+.time-row span { font-size: 12px; color: #999; }
+
+/* ─── Task Dialog ─── */
+#taskDialog {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.4);
+  transition: opacity 0.25s;
+}
+#taskDialog.hidden { opacity: 0; pointer-events: none; }
+.dialog-content {
+  background: white; border-radius: 18px; padding: 20px;
+  width: 320px; max-width: 90vw;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+}
+.dialog-content h3 {
+  font-size: 16px; color: #333; margin-bottom: 12px;
+}
+.dialog-actions {
+  display: flex; gap: 10px; margin-top: 16px;
+}
+.dialog-actions button { flex: 1; }
+
+/* ─── Notifications Hint ─── */
+.notif-hint {
+  font-size: 11px; color: #999; margin-top: 8px; text-align: center;
+}

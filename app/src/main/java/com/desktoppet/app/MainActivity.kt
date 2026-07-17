@@ -1,93 +1,38 @@
 package com.desktoppet.app
 
-import android.Manifest
+import android.app.Activity
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.provider.Settings
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var webView: WebView
-    private lateinit var webInterface: PetWebInterface
+class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        try {
-            webView = WebView(this)
-            webView.settings.javaScriptEnabled = true
-            webView.settings.domStorageEnabled = true
-            webView.settings.allowFileAccess = true
-            webView.settings.mediaPlaybackRequiresUserGesture = false
-            webView.webViewClient = WebViewClient()
-
-            webInterface = PetWebInterface(this)
-            webView.addJavascriptInterface(webInterface, "AndroidBridge")
-
-            setContentView(webView)
-
-            val msg = intent.getStringExtra("reminder_message")
-            if (msg != null) {
-                webInterface.pendingReminder = msg
-            }
-
-            webView.loadUrl("file:///android_asset/web/index.html")
-
-            // Try to start background service (non-critical)
-            try {
-                startReminderService()
-            } catch (_: Exception) {}
-        } catch (e: Exception) {
-            Toast.makeText(this, "启动失败: ${e.message}", Toast.LENGTH_LONG).show()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "请开启悬浮窗权限后重新打开", Toast.LENGTH_LONG).show()
+            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName"))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
             finish()
             return
         }
 
-        requestNotificationPermission()
-    }
-
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-                try {
-                    requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } catch (_: Exception) {}
+        val msg = intent.getStringExtra("reminder_message")
+        Intent(this, FloatingService::class.java).also { svc ->
+            svc.putExtra("reminder_message", msg)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc)
+            } else {
+                startService(svc)
             }
         }
-    }
 
-    private val requestPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
-
-    private fun startReminderService() {
-        val intent = Intent(this, ReminderService::class.java)
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(intent)
-            } else {
-                startService(intent)
-            }
-        } catch (_: Exception) {}
-    }
-
-    override fun onResume() {
-        super.onResume()
-        try {
-            webInterface.pendingReminder?.let { msg ->
-                webView.evaluateJavascript(
-                    "if(typeof onNativeReminder==='function')onNativeReminder('${msg.replace("'","\\'")}');",
-                    null
-                )
-                webInterface.pendingReminder = null
-            }
-        } catch (_: Exception) {}
+        finish()
     }
 }
